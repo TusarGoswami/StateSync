@@ -1,0 +1,25 @@
+@import 'react-grid-layout/css/styles.css';
+@import 'react-resizable/css/styles.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+}
+
+/* Custom react-grid-layout handle styling for dark UI */
+.react-grid-item.react-grid-placeholder {
+  background: rgba(99, 102, 241, 0.2) !important;
+  border: 1px dashed rgba(129, 140, 248, 0.7) !important;
+  border-radius: 1rem !important;
+  opacity: 1 !important;
+}
+
+.react-resizable-handle::after {
+  border-right-color: rgba(148, 163, 184, 0.5) !important;
+  border-bottom-color: rgba(148, 163, 184, 0.5) !important;
+}
