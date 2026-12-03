@@ -35,7 +35,7 @@ async function loadRoom(docName: string): Promise<RoomEntry> {
   } else if (docName.startsWith('dashboard-')) {
     // Bootstrap Yjs doc from the Dashboard document in Mongo
     const dashId = docName.slice('dashboard-'.length);
-    const dash = await Dashboard.findById(dashId).catch(() => null);
+    const dash = await Dashboard.findById(dashId).lean().catch(() => null);
     if (dash) {
       doc.transact(() => {
         const meta = doc.getMap<unknown>('meta');
@@ -51,8 +51,14 @@ async function loadRoom(docName: string): Promise<RoomEntry> {
               id: w.id,
               type: w.type,
               title: w.title,
-              layout: { ...w.layout },
-              config: { ...(w.config ?? {}) },
+              layout: {
+                i: w.layout.i,
+                x: w.layout.x,
+                y: w.layout.y,
+                w: w.layout.w,
+                h: w.layout.h,
+              },
+              config: JSON.parse(JSON.stringify(w.config ?? {})) as Record<string, unknown>,
             },
           ]);
         }
