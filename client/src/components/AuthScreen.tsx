@@ -1,15 +1,26 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Layers, Laptop, ArrowRight, Sparkles } from 'lucide-react';
+import { Layers, Laptop, ArrowRight, Sparkles, ArrowLeft, Sun, Moon, AlertCircle } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 
-export function AuthScreen() {
+interface Props {
+  onBack?: () => void;
+  theme: 'dark' | 'light';
+  onToggleTheme: () => void;
+}
+
+export function AuthScreen({ onBack, theme, onToggleTheme }: Props) {
   const { login, register, loading, error, deviceName, clearError } = useAuthStore();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('demo@statesync.dev');
   const [password, setPassword] = useState('demo1234');
   const [name, setName] = useState('');
   const [customDeviceName, setCustomDeviceName] = useState(deviceName);
+  const errorSummaryRef = useRef<HTMLDivElement | null>(null);
+
+  const focusErrorSummary = () => {
+    requestAnimationFrame(() => errorSummaryRef.current?.focus());
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,7 +31,7 @@ export function AuthScreen() {
         await register(email, password, name || 'New User', customDeviceName);
       }
     } catch {
-      // Error is handled by store
+      focusErrorSummary();
     }
   };
 
@@ -28,51 +39,93 @@ export function AuthScreen() {
     try {
       await login('demo@statesync.dev', 'demo1234', customDeviceName);
     } catch {
-      // Error is handled by store
+      focusErrorSummary();
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 relative overflow-hidden">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-900/30 via-slate-950 to-slate-950 pointer-events-none" />
-
+    <div className="min-h-screen bg-app text-ink flex items-center justify-center p-4 transition-colors duration-150">
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35 }}
-        className="w-full max-w-md relative z-10 bg-slate-900/70 backdrop-blur-xl border border-slate-800/80 rounded-2xl p-8 shadow-2xl"
+        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full max-w-[420px] bg-elevated border border-line-strong border-t-2 border-t-accent rounded-xl p-6 sm:p-7 surface-card modal-shadow"
       >
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-            <Layers className="w-5 h-5 text-white" />
+        <div className="flex items-center justify-between gap-2 mb-5">
+          {onBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              className="min-h-[32px] inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink px-2.5 py-1 rounded-lg bg-surface border border-line hover:border-line-strong transition-colors duration-150"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Back</span>
+            </button>
+          ) : (
+            <span />
+          )}
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            className="min-h-[32px] min-w-[32px] p-1.5 rounded-lg border border-line bg-surface text-ink-muted hover:text-ink hover:border-line-strong flex items-center justify-center transition-colors duration-150"
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <Moon className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+
+        <div className="flex items-center gap-3 pb-5 border-b border-line mb-5">
+          <div className="w-8 h-8 rounded-md bg-accent text-on-accent flex items-center justify-center shrink-0">
+            <Layers className="w-4 h-4" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-xl font-bold tracking-tight">StateSync</h1>
-            <p className="text-xs text-slate-400">Exact cross-device state reconstruction</p>
+            <h1 className="font-sans text-base font-semibold tracking-tight text-ink">
+              StateSync
+            </h1>
+            <p className="font-mono text-[11px] text-ink-muted">
+              Exact cross-device state reconstruction
+            </p>
           </div>
         </div>
 
-        <div className="flex gap-1 p-1 bg-slate-950/70 rounded-xl border border-slate-800 mb-6">
+        <div
+          role="tablist"
+          aria-label="Authentication mode"
+          className="grid grid-cols-2 gap-1 p-1 bg-recessed rounded-lg border border-line mb-5"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={mode === 'login'}
             onClick={() => {
               setMode('login');
               clearError();
             }}
-            className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors ${
-              mode === 'login' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
+            className={`min-h-[34px] text-xs font-medium rounded-md transition-colors duration-150 ${
+              mode === 'login'
+                ? 'bg-elevated border border-line-strong text-ink surface-card'
+                : 'text-ink-muted hover:text-ink border border-transparent'
             }`}
           >
             Sign In
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={mode === 'register'}
             onClick={() => {
               setMode('register');
               clearError();
             }}
-            className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors ${
-              mode === 'register' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
+            className={`min-h-[34px] text-xs font-medium rounded-md transition-colors duration-150 ${
+              mode === 'register'
+                ? 'bg-elevated border border-line-strong text-ink surface-card'
+                : 'text-ink-muted hover:text-ink border border-transparent'
             }`}
           >
             Register
@@ -80,82 +133,114 @@ export function AuthScreen() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {error && (
+            <div
+              ref={errorSummaryRef}
+              role="alert"
+              tabIndex={-1}
+              className="p-3 rounded-lg bg-danger/10 border border-danger/40 text-danger text-xs flex items-start gap-2"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
+
           {mode === 'register' && (
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1.5">Full Name</label>
+              <label
+                htmlFor="auth-name"
+                className="block font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted mb-1.5"
+              >
+                Full Name
+              </label>
               <input
+                id="auth-name"
                 type="text"
                 required
+                autoComplete="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Alex Rivera"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-sm focus:outline-none focus:border-indigo-500"
+                className="w-full px-3 py-2 rounded-lg bg-recessed border border-line text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-accent-ink transition-colors duration-150"
               />
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1.5">Email</label>
+            <label
+              htmlFor="auth-email"
+              className="block font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted mb-1.5"
+            >
+              Email
+            </label>
             <input
+              id="auth-email"
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="demo@statesync.dev"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-sm focus:outline-none focus:border-indigo-500"
+              className="w-full px-3 py-2 rounded-lg bg-recessed border border-line font-mono text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-accent-ink transition-colors duration-150"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1.5">Password</label>
+            <label
+              htmlFor="auth-password"
+              className="block font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted mb-1.5"
+            >
+              Password
+            </label>
             <input
+              id="auth-password"
               type="password"
               required
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-sm focus:outline-none focus:border-indigo-500"
+              className="w-full px-3 py-2 rounded-lg bg-recessed border border-line font-mono text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-accent-ink transition-colors duration-150"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1.5 flex items-center gap-1.5">
-              <Laptop className="w-3.5 h-3.5 text-cyan-400" /> Device Name
+            <label
+              htmlFor="auth-device-name"
+              className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted mb-1.5 flex items-center gap-1.5"
+            >
+              <Laptop className="w-3.5 h-3.5 text-accent-ink" aria-hidden="true" />
+              <span>Device Name</span>
             </label>
             <input
+              id="auth-device-name"
               type="text"
               value={customDeviceName}
               onChange={(e) => setCustomDeviceName(e.target.value)}
               placeholder="Laptop A"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-sm focus:outline-none focus:border-indigo-500"
+              className="w-full px-3 py-2 rounded-lg bg-recessed border border-line font-mono text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-accent-ink transition-colors duration-150"
             />
           </div>
-
-          {error && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
-              {error}
-            </div>
-          )}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-sm font-semibold text-white flex items-center justify-center gap-2 transition-colors"
+            className="w-full min-h-[42px] py-2.5 px-4 rounded-lg bg-accent hover:bg-accent-hover active:scale-[0.98] disabled:opacity-50 text-xs sm:text-sm font-semibold text-on-accent flex items-center justify-center gap-2 transition-all duration-150"
           >
-            {loading ? 'Connecting...' : mode === 'login' ? 'Sign In' : 'Create Account'}
-            <ArrowRight className="w-4 h-4" />
+            <span>{loading ? 'Connecting...' : mode === 'login' ? 'Sign In' : 'Create Account'}</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </button>
         </form>
 
-        <div className="mt-5 pt-5 border-t border-slate-800/80">
+        <div className="mt-5 pt-5 border-t border-line">
           <button
             type="button"
             onClick={handleQuickDemo}
             disabled={loading}
-            className="w-full py-2.5 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 text-xs font-medium text-slate-200 flex items-center justify-center gap-2 transition-colors"
+            className="w-full min-h-[40px] py-2 px-4 rounded-lg bg-surface hover:bg-subtle active:translate-y-px border border-line hover:border-line-strong text-xs font-mono font-medium text-ink flex items-center justify-center gap-2 transition-all duration-150"
           >
-            <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-            Quick Demo Login (demo@statesync.dev)
+            <Sparkles className="w-3.5 h-3.5 text-accent-ink" aria-hidden="true" />
+            <span>Quick Demo Login (demo@statesync.dev)</span>
           </button>
         </div>
       </motion.div>
