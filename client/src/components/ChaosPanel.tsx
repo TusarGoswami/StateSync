@@ -1,4 +1,4 @@
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import {
   Zap,
   WifiOff,
@@ -9,6 +9,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { ModalDialog } from './ModalDialog';
 
 interface Props {
   open: boolean;
@@ -36,137 +37,154 @@ export function ChaosPanel({
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-start justify-center pt-20 p-4">
-          <motion.div
-            initial={{ opacity: 0, y: -16, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -12, scale: 0.97 }}
-            className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl overflow-hidden"
-          >
-            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center">
-                  <Zap className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-white">Chaos Engineering Drawer</h3>
-                  <p className="text-[11px] text-slate-400">
-                    Stress-test offline resilience, CRDT merge & conflict recovery (Ctrl+K)
-                  </p>
+        <ModalDialog
+          open={open}
+          onClose={onClose}
+          closeOnBackdrop
+          alignTop
+          labelledBy="chaos-panel-title"
+          maxWidthClass="max-w-lg"
+        >
+          <div className="px-4 py-3.5 border-b border-line bg-surface flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-recessed border border-danger/35 text-danger flex items-center justify-center shrink-0">
+                <Zap className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h3 id="chaos-panel-title" className="text-sm font-semibold text-ink">
+                  Chaos Engineering Drawer
+                </h3>
+                <p className="font-mono text-[11px] text-ink-muted truncate">
+                  Stress-test offline resilience, CRDT merge &amp; conflict recovery (Ctrl+K)
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close Chaos Drawer"
+              className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-subtle transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="p-4 space-y-2">
+            <button
+              type="button"
+              aria-pressed={simulatedOffline}
+              onClick={onToggleOffline}
+              className={`w-full p-3 rounded-lg border text-left flex items-center justify-between gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
+                simulatedOffline
+                  ? 'bg-ok/10 border-ok/40 text-ink'
+                  : 'bg-surface border-line hover:border-danger/40 text-ink'
+              }`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                {simulatedOffline ? (
+                  <Wifi className="w-4 h-4 text-ok shrink-0" aria-hidden="true" />
+                ) : (
+                  <WifiOff className="w-4 h-4 text-danger shrink-0" aria-hidden="true" />
+                )}
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-ink">
+                    {simulatedOffline ? 'Reconnect Network' : 'Go Offline (Simulated)'}
+                  </div>
+                  <div className="text-xs text-ink-muted">
+                    Disconnects WebSocket; edits continue locally in IndexedDB
+                  </div>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={onClose}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-4 space-y-2">
-              <button
-                type="button"
-                onClick={onToggleOffline}
-                className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition-colors ${
+              <span
+                className={`text-[11px] font-mono px-2 py-0.5 rounded border whitespace-nowrap ${
                   simulatedOffline
-                    ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200'
-                    : 'bg-slate-950/70 border-slate-800 hover:border-rose-500/40 text-slate-200'
+                    ? 'bg-danger/10 border-danger/30 text-danger'
+                    : 'bg-subtle border-line text-ink-muted'
                 }`}
               >
-                <div className="flex items-center gap-3">
-                  {simulatedOffline ? (
-                    <Wifi className="w-4 h-4 text-emerald-400" />
-                  ) : (
-                    <WifiOff className="w-4 h-4 text-rose-400" />
-                  )}
-                  <div>
-                    <div className="text-xs font-semibold">
-                      {simulatedOffline ? 'Reconnect Network' : 'Go Offline (Simulated)'}
-                    </div>
-                    <div className="text-[11px] text-slate-400">
-                      Disconnects WebSocket; edits continue locally in IndexedDB
-                    </div>
+                {simulatedOffline ? 'OFFLINE' : 'ONLINE'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={slowNetwork}
+              onClick={onToggleSlowNetwork}
+              className={`w-full p-3 rounded-lg border text-left flex items-center justify-between gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
+                slowNetwork
+                  ? 'bg-warn/10 border-warn/40 text-ink'
+                  : 'bg-surface border-line hover:border-warn/40 text-ink'
+              }`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Gauge className="w-4 h-4 text-warn shrink-0" aria-hidden="true" />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-ink">
+                    {slowNetwork ? 'Disable Slow Network (3G)' : 'Slow Network (1500ms Latency)'}
+                  </div>
+                  <div className="text-xs text-ink-muted">
+                    Simulates high-latency sync bursts
                   </div>
                 </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">
-                  {simulatedOffline ? 'OFFLINE' : 'ONLINE'}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onToggleSlowNetwork}
-                className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition-colors ${
+              </div>
+              <span
+                className={`text-[11px] font-mono px-2 py-0.5 rounded border whitespace-nowrap ${
                   slowNetwork
-                    ? 'bg-amber-500/10 border-amber-500/40 text-amber-200'
-                    : 'bg-slate-950/70 border-slate-800 hover:border-amber-500/40 text-slate-200'
+                    ? 'bg-warn/15 border-warn/35 text-warn'
+                    : 'bg-subtle border-line text-ink-muted'
                 }`}
               >
-                <div className="flex items-center gap-3">
-                  <Gauge className="w-4 h-4 text-amber-400" />
-                  <div>
-                    <div className="text-xs font-semibold">
-                      {slowNetwork ? 'Disable Slow Network (3G)' : 'Slow Network (1500ms Latency)'}
-                    </div>
-                    <div className="text-[11px] text-slate-400">
-                      Simulates high-latency sync bursts
-                    </div>
-                  </div>
-                </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">
-                  {slowNetwork ? '3G' : 'FAST'}
-                </span>
-              </button>
+                {slowNetwork ? '3G' : 'FAST'}
+              </span>
+            </button>
 
-              <button
-                type="button"
-                onClick={onCreateConflict}
-                className="w-full p-3 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-indigo-500/40 text-left flex items-center gap-3 transition-colors"
-              >
-                <GitFork className="w-4 h-4 text-indigo-400" />
-                <div>
-                  <div className="text-xs font-semibold text-slate-200">
-                    Create Workflow/UI Conflict
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    Injects a concurrent edit from simulated Tablet B with higher Lamport clock
-                  </div>
+            <button
+              type="button"
+              onClick={onCreateConflict}
+              className="w-full p-3 rounded-lg bg-surface border border-line hover:border-copper/60 active:translate-y-px text-left flex items-center gap-3 transition-all duration-150"
+            >
+              <GitFork className="w-4 h-4 text-copper-ink shrink-0" aria-hidden="true" />
+              <div>
+                <div className="text-xs font-semibold text-ink">
+                  Create Workflow/UI Conflict
                 </div>
-              </button>
+                <div className="text-xs text-ink-muted">
+                  Injects a concurrent edit from simulated Tablet B with higher Lamport clock
+                </div>
+              </div>
+            </button>
 
-              <button
-                type="button"
-                onClick={onSimulateCrash}
-                className="w-full p-3 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-rose-500/40 text-left flex items-center gap-3 transition-colors"
-              >
-                <Skull className="w-4 h-4 text-rose-400" />
-                <div>
-                  <div className="text-xs font-semibold text-slate-200">
-                    Simulate Tab Crash (Hard Reload)
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    Flushes IndexedDB & reloads page to prove instant state reconstruction
-                  </div>
+            <button
+              type="button"
+              onClick={onSimulateCrash}
+              className="w-full p-3 rounded-lg bg-surface border border-line hover:border-danger/50 text-left flex items-center gap-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            >
+              <Skull className="w-4 h-4 text-danger shrink-0" aria-hidden="true" />
+              <div>
+                <div className="text-xs font-semibold text-ink">
+                  Simulate Tab Crash (Hard Reload)
                 </div>
-              </button>
+                <div className="text-xs text-ink-muted">
+                  Flushes IndexedDB &amp; reloads page to prove instant state reconstruction
+                </div>
+              </div>
+            </button>
 
-              <button
-                type="button"
-                onClick={onClearLocalCache}
-                className="w-full p-3 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-rose-500/40 text-left flex items-center gap-3 transition-colors"
-              >
-                <Trash2 className="w-4 h-4 text-slate-400" />
-                <div>
-                  <div className="text-xs font-semibold text-slate-200">Clear Local Cache</div>
-                  <div className="text-[11px] text-slate-400">
-                    Wipes local IndexedDB namespace (server state remains intact)
-                  </div>
+            <button
+              type="button"
+              onClick={onClearLocalCache}
+              className="w-full p-3 rounded-lg bg-surface border border-line hover:border-line-strong text-left flex items-center gap-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            >
+              <Trash2 className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+              <div>
+                <div className="text-xs font-semibold text-ink">Clear Local Cache</div>
+                <div className="text-xs text-ink-muted">
+                  Wipes local IndexedDB namespace (server state remains intact)
                 </div>
-              </button>
-            </div>
-          </motion.div>
-        </div>
+              </div>
+            </button>
+          </div>
+        </ModalDialog>
       )}
     </AnimatePresence>
   );
