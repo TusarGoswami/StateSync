@@ -35,13 +35,27 @@ interface SyncState {
   dismissToast: (id: string) => void;
 }
 
+function getInitialTheme(): 'dark' | 'light' {
+  if (typeof window === 'undefined') return 'dark';
+  try {
+    const saved = window.localStorage.getItem('statesync_theme');
+    if (saved === 'light' || saved === 'dark') {
+      document.documentElement.classList.toggle('dark', saved === 'dark');
+      return saved;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+}
+
 export const useSyncStore = create<SyncState>((set) => ({
   status: typeof navigator !== 'undefined' && navigator.onLine ? 'online' : 'offline',
   pendingCount: 0,
   lastSyncedAt: null,
   simulatedOffline: false,
   slowNetwork: false,
-  theme: 'dark',
+  theme: getInitialTheme(),
   peerDevices: [],
   toasts: [],
 
@@ -64,6 +78,11 @@ export const useSyncStore = create<SyncState>((set) => ({
       const next = state.theme === 'dark' ? 'light' : 'dark';
       if (typeof document !== 'undefined') {
         document.documentElement.classList.toggle('dark', next === 'dark');
+      }
+      try {
+        window.localStorage.setItem('statesync_theme', next);
+      } catch {
+        // Ignore storage access errors
       }
       return { theme: next };
     }),
