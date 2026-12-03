@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
 import { QrCode, Copy, ExternalLink, X, Check } from 'lucide-react';
+import { ModalDialog } from './ModalDialog';
 import { apiRequest } from '../lib/api';
 import type { SessionSnapshotData } from '../store/snapshotStore';
 
@@ -55,68 +55,79 @@ export function QrHandoffModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <motion.div
-        initial={{ scale: 0.95, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        className="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl overflow-hidden"
-      >
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <QrCode className="w-4 h-4 text-cyan-400" />
-            <h3 className="text-sm font-semibold text-white">QR Device Handoff</h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
-          >
-            <X className="w-4 h-4" />
-          </button>
+    <ModalDialog
+      open={open}
+      onClose={onClose}
+      closeOnBackdrop
+      labelledBy="qr-handoff-title"
+      maxWidthClass="max-w-sm"
+    >
+      <div className="px-4 py-3.5 border-b border-line flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <QrCode className="w-4 h-4 text-accent-ink" aria-hidden="true" />
+          <h3 id="qr-handoff-title" className="text-sm font-semibold text-ink">
+            QR Device Handoff
+          </h3>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close QR Handoff Modal"
+          className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-subtle transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        >
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
+      </div>
 
-        <div className="p-6 flex flex-col items-center text-center space-y-4">
-          {error ? (
-            <div className="text-xs text-rose-400">{error}</div>
-          ) : !code ? (
-            <div className="py-12 text-xs text-slate-400">Generating signed TTL token...</div>
-          ) : (
-            <>
-              <div className="p-4 rounded-2xl bg-white shadow-lg">
-                <QRCodeSVG value={handoffUrl} size={180} />
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs text-slate-200 font-medium">
-                  Scan to open on Device B already authenticated & resumed
-                </p>
-                <p className="text-[11px] text-slate-400">
-                  Short-lived token expires at{' '}
-                  {expiresAt ? new Date(expiresAt).toLocaleTimeString() : '5 min'}
-                </p>
-              </div>
-              <div className="w-full flex gap-2">
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  className="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5"
-                >
-                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copied ? 'Copied' : 'Copy Link'}
-                </button>
-                <a
-                  href={handoffUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white flex items-center gap-1.5"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  Open
-                </a>
-              </div>
-            </>
-          )}
-        </div>
-      </motion.div>
-    </div>
+      <div className="p-6 flex flex-col items-center text-center space-y-4">
+        {error ? (
+          <div role="alert" className="font-mono text-xs text-danger">
+            {error}
+          </div>
+        ) : !code ? (
+          <div role="status" className="py-12 font-mono text-xs text-ink-muted">
+            Generating signed TTL token...
+          </div>
+        ) : (
+          <>
+            <div className="p-4 rounded-xl bg-[#FCFBF7] border border-line-strong surface-card">
+              <QRCodeSVG value={handoffUrl} size={180} fgColor="#171814" bgColor="#FCFBF7" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-xs text-ink font-medium">
+                Scan to open on Device B already authenticated &amp; resumed
+              </p>
+              <p className="font-mono text-[11px] text-ink-muted">
+                Short-lived token expires at{' '}
+                {expiresAt ? new Date(expiresAt).toLocaleTimeString() : '5 min'}
+              </p>
+            </div>
+            <div className="w-full flex gap-2">
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="flex-1 min-h-[40px] py-2 px-3 rounded-lg bg-surface hover:bg-subtle border border-line hover:border-line-strong text-xs font-medium text-ink flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              >
+                {copied ? (
+                  <Check className="w-3.5 h-3.5 text-ok" aria-hidden="true" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>{copied ? 'Copied' : 'Copy Link'}</span>
+              </button>
+              <a
+                href={handoffUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="min-h-[40px] py-2 px-4 rounded-lg bg-accent hover:bg-accent-hover text-xs font-semibold text-on-accent flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              >
+                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Open</span>
+              </a>
+            </div>
+          </>
+        )}
+      </div>
+    </ModalDialog>
   );
 }
