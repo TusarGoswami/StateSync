@@ -130,7 +130,7 @@ export function App() {
     session.setAwarenessField('device', {
       deviceId,
       deviceName,
-      color: '#22d3ee',
+      color: '#C49A5A',
       selectedWidgetId: null,
     });
 
@@ -144,8 +144,30 @@ export function App() {
 
   if (!hydrated) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400 text-sm">
-        Initializing StateSync...
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label="Initializing StateSync"
+        className="min-h-screen bg-app text-ink flex flex-col"
+      >
+        <div className="h-12 border-b border-line bg-surface px-4 flex items-center justify-between">
+          <div className="h-5 w-28 rounded bg-subtle animate-pulse motion-reduce:animate-none" />
+          <div className="h-6 w-24 rounded-lg bg-subtle animate-pulse motion-reduce:animate-none" />
+        </div>
+        <div className="flex-1 max-w-4xl w-full mx-auto p-6 space-y-6 flex flex-col justify-center">
+          <div className="space-y-2.5">
+            <div className="h-6 w-56 rounded-lg bg-subtle animate-pulse motion-reduce:animate-none" />
+            <div className="h-4 w-80 max-w-full rounded bg-subtle animate-pulse motion-reduce:animate-none" />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="h-28 rounded-xl bg-elevated border border-line surface-card animate-pulse motion-reduce:animate-none" />
+            <div className="h-28 rounded-xl bg-elevated border border-line surface-card animate-pulse motion-reduce:animate-none" />
+            <div className="h-28 rounded-xl bg-elevated border border-line surface-card animate-pulse motion-reduce:animate-none" />
+          </div>
+          <p className="text-xs font-mono text-ink-muted">
+            [init] Rehydrating IndexedDB session graph...
+          </p>
+        </div>
       </div>
     );
   }
@@ -154,7 +176,11 @@ export function App() {
     <>
       {!token || !user ? (
         showAuth ? (
-          <AuthScreen />
+          <AuthScreen
+            onBack={() => setShowAuth(false)}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+          />
         ) : (
           <LandingPage
             onGetStarted={() => setShowAuth(true)}
