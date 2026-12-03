@@ -5,21 +5,193 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Warm Ivory — Light Theme */
+  --bg-app: 245 242 234;
+  --bg-recessed: 235 231 219;
+  --bg-surface: 239 236 226;
+  --bg-elevated: 252 251 247;
+  --bg-subtle: 226 221 209;
+  --text-primary: 28 27 23;
+  --text-secondary: 94 88 75;
+  --text-tertiary: 123 116 101;
+  --border-line: 219 213 199;
+  --border-strong: 191 183 164;
+  --accent: 196 154 90;
+  --accent-hover: 179 136 71;
+  --on-accent: 23 24 20;
+  --accent-ink: 138 100 39;
+  --copper: 181 94 56;
+  --copper-ink: 166 82 46;
+  --warn: 166 98 36;
+  --danger: 169 63 50;
+  --ok: 88 100 65;
+  --info: 94 88 75;
+  --ring-focus: 138 100 39;
+
+  --color-background: #f5f2ea;
+  --color-primary: #efece2;
+  --color-card: #fcfbf7;
+  --color-muted: #e2ddd1;
+  --color-foreground: #1c1b17;
+  --color-muted-foreground: #5e584b;
+  --color-border: #dbd5c7;
+  --color-accent: #c49a5a;
+  --color-on-accent: #171814;
+  --color-copper: #b55e38;
+  --color-destructive: #a93f32;
+  --color-ring: #8a6427;
+  --font-heading: 'Instrument Serif', Georgia, serif;
+  --font-body: 'Manrope', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --canvas-grid-line: rgba(123, 116, 101, 0.1);
+  --canvas-dot: rgba(94, 88, 75, 0.24);
+  --shadow-card: 0 1px 2px rgba(28, 27, 23, 0.05), 0 6px 16px -4px rgba(28, 27, 23, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --shadow-selected: 0 0 0 1px rgba(181, 94, 56, 0.42), 0 10px 24px -6px rgba(28, 27, 23, 0.12);
+  --shadow-modal: 0 20px 44px -8px rgba(28, 27, 23, 0.18), 0 1px 3px rgba(28, 27, 23, 0.08);
+  --surface-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0) 42%);
+  --scrollbar-thumb: rgba(123, 116, 101, 0.35);
+}
+
+.dark {
+  /* Espresso, Brass & Copper — Dark Theme */
+  --bg-app: 23 24 20;
+  --bg-recessed: 18 19 15;
+  --bg-surface: 37 38 31;
+  --bg-elevated: 52 52 42;
+  --bg-subtle: 62 62 51;
+  --text-primary: 233 225 209;
+  --text-secondary: 183 169 144;
+  --text-tertiary: 141 131 111;
+  --border-line: 58 59 49;
+  --border-strong: 82 82 68;
+  --accent: 196 154 90;
+  --accent-hover: 210 170 109;
+  --on-accent: 23 24 20;
+  --accent-ink: 212 174 114;
+  --copper: 203 121 85;
+  --copper-ink: 220 141 106;
+  --warn: 212 145 84;
+  --danger: 214 109 94;
+  --ok: 146 152 117;
+  --info: 183 169 144;
+  --ring-focus: 196 154 90;
+
+  --color-background: #171814;
+  --color-primary: #25261f;
+  --color-card: #34342a;
+  --color-muted: #3e3e33;
+  --color-foreground: #e9e1d1;
+  --color-muted-foreground: #b7a990;
+  --color-border: #3a3b31;
+  --color-accent: #c49a5a;
+  --color-on-accent: #171814;
+  --color-copper: #cb7955;
+  --color-destructive: #d66d5e;
+  --color-ring: #c49a5a;
+  --canvas-grid-line: rgba(183, 169, 144, 0.055);
+  --canvas-dot: rgba(183, 169, 144, 0.18);
+  --shadow-card: 0 1px 2px rgba(8, 8, 6, 0.36), 0 8px 20px -6px rgba(8, 8, 6, 0.32), inset 0 1px 0 rgba(233, 225, 209, 0.055);
+  --shadow-selected: 0 0 0 1px rgba(203, 121, 85, 0.42), 0 12px 28px -6px rgba(8, 8, 6, 0.55);
+  --shadow-modal: 0 24px 52px -10px rgba(6, 6, 4, 0.65), 0 1px 3px rgba(6, 6, 4, 0.4);
+  --surface-sheen: linear-gradient(180deg, rgba(233, 225, 209, 0.032) 0%, rgba(233, 225, 209, 0) 45%);
+  --scrollbar-thumb: rgba(183, 169, 144, 0.28);
+}
+
 @layer base {
   body {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-body);
+    background-color: rgb(var(--bg-app));
+    color: rgb(var(--text-primary));
+  }
+
+  button,
+  a,
+  select,
+  [role='button'] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  input:disabled,
+  textarea:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
+
+  :is(a, button, input, textarea, select, [tabindex]):focus-visible {
+    outline: 2px solid rgb(var(--ring-focus));
+    outline-offset: 2px;
   }
 }
 
-/* Custom react-grid-layout handle styling for dark UI */
+.canvas-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--canvas-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--canvas-grid-line) 1px, transparent 1px),
+    radial-gradient(var(--canvas-dot) 1px, transparent 1px);
+  background-size: 48px 48px, 48px 48px, 24px 24px;
+}
+
+.surface-card {
+  background-image: var(--surface-sheen);
+  box-shadow: var(--shadow-card);
+}
+
+.surface-selected {
+  box-shadow: var(--shadow-selected);
+}
+
+.modal-shadow {
+  box-shadow: var(--shadow-modal);
+}
+
+.thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+.thin-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: 9999px;
+}
+
+/* Precision react-grid-layout drop placeholder and resize handle */
 .react-grid-item.react-grid-placeholder {
-  background: rgba(99, 102, 241, 0.2) !important;
-  border: 1px dashed rgba(129, 140, 248, 0.7) !important;
-  border-radius: 1rem !important;
+  background: rgba(203, 121, 85, 0.14) !important;
+  border: 1px dashed rgb(var(--copper-ink)) !important;
+  border-radius: 10px !important;
   opacity: 1 !important;
 }
 
 .react-resizable-handle::after {
-  border-right-color: rgba(148, 163, 184, 0.5) !important;
-  border-bottom-color: rgba(148, 163, 184, 0.5) !important;
+  border-right-color: rgb(var(--accent-ink)) !important;
+  border-bottom-color: rgb(var(--accent-ink)) !important;
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
