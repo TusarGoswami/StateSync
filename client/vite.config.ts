@@ -12,8 +12,8 @@ export default defineConfig({
         name: 'StateSync — Cross-Device State Reconstruction',
         short_name: 'StateSync',
         description: 'Offline-first, cross-device exact working state reconstruction.',
-        theme_color: '#020617',
-        background_color: '#020617',
+        theme_color: '#171814',
+        background_color: '#171814',
         display: 'standalone',
         icons: [
           {
@@ -46,11 +46,11 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:4000',
+        target: process.env.VITE_PROXY_TARGET || 'http://localhost:4000',
         changeOrigin: true,
       },
       '/ws': {
-        target: 'ws://localhost:4000',
+        target: process.env.VITE_WS_PROXY_TARGET || 'ws://localhost:4000',
         ws: true,
       },
     },
