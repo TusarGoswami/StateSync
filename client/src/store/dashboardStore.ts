@@ -22,6 +22,8 @@ interface DashboardState {
   selectDashboard: (id: string) => void;
   selectWidget: (id: string | null) => void;
   addWidget: (type: WidgetType) => void;
+  duplicateWidget: (id: string) => void;
+  renameDashboard: (title: string) => void;
   updateLayouts: (layouts: WidgetLayout[]) => void;
   updateWidget: (id: string, patch: Partial<WidgetItem>) => void;
   deleteWidget: (id: string) => void;
@@ -37,8 +39,8 @@ const DEFAULT_TITLES: Record<WidgetType, string> = {
 
 const DEFAULT_CONFIGS: Record<WidgetType, Record<string, unknown>> = {
   kpi: { value: '$28,400', delta: '+9.4%', subtitle: 'vs prior period' },
-  line: { color: '#6366f1', showGrid: true },
-  bar: { color: '#06b6d4', showGrid: true },
+  line: { color: '#C49A5A', showGrid: true },
+  bar: { color: '#CB7955', showGrid: true },
   table: { limit: 4 },
 };
 
@@ -135,6 +137,61 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     set({
       activeDashboard: updated,
       selectedWidgetId: id,
+      dashboards: nextDashboards,
+    });
+  },
+
+  duplicateWidget: (id) => {
+    const active = get().activeDashboard;
+    if (!active) return;
+    const source = active.widgets.find((w) => w.id === id);
+    if (!source) return;
+
+    const copyId = `w-${source.type}-${Date.now().toString(36)}`;
+    const maxY = active.widgets.reduce((acc, w) => Math.max(acc, w.layout.y + w.layout.h), 0);
+    const duplicated: WidgetItem = {
+      ...source,
+      id: copyId,
+      title: `${source.title} (Copy)`,
+      layout: {
+        ...source.layout,
+        i: copyId,
+        x: 0,
+        y: maxY,
+      },
+      config: { ...source.config },
+    };
+
+    const updated: DashboardDoc = {
+      ...active,
+      widgets: [...active.widgets, duplicated],
+      updatedAt: new Date().toISOString(),
+    };
+
+    const nextDashboards = get().dashboards.map((d) => (d.id === updated.id ? updated : d));
+    void idbSet('dashboards', nextDashboards);
+    get().yjsSession?.writeWidgets(updated.widgets);
+
+    set({
+      activeDashboard: updated,
+      selectedWidgetId: copyId,
+      dashboards: nextDashboards,
+    });
+  },
+
+  renameDashboard: (title) => {
+    const active = get().activeDashboard;
+    if (!active) return;
+    const updated: DashboardDoc = {
+      ...active,
+      title,
+      updatedAt: new Date().toISOString(),
+    };
+    const nextDashboards = get().dashboards.map((d) => (d.id === updated.id ? updated : d));
+    void idbSet('dashboards', nextDashboards);
+    get().yjsSession?.writeMeta('title', title);
+    set({
+      activeDashboard: updated,
       dashboards: nextDashboards,
     });
   },
