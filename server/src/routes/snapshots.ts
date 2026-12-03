@@ -57,10 +57,20 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         deviceId: { $ne: deviceId },
       }).sort({ lamportClock: -1, updatedAt: -1 });
 
+      const latestSnakeTicks = (latestOther?.snapshot as { snakeState?: { tickCount?: number } })
+        ?.snakeState?.tickCount;
+      const incomingSnakeTicks = (snapshot as { snakeState?: { tickCount?: number } })?.snakeState
+        ?.tickCount;
+      const snakeDiverged =
+        typeof latestSnakeTicks === 'number' &&
+        typeof incomingSnakeTicks === 'number' &&
+        latestSnakeTicks !== incomingSnakeTicks &&
+        (snapshot as { activeApp?: string }).activeApp === 'snake';
+
       if (
         latestOther &&
         latestOther.lamportClock >= incomingLamport &&
-        latestOther.snapshot.workflowStep !== snapshot.workflowStep
+        (latestOther.snapshot.workflowStep !== snapshot.workflowStep || snakeDiverged)
       ) {
         res.status(409).json({
           conflict: true,
@@ -131,6 +141,23 @@ router.post('/simulate-conflict', async (req: AuthRequest, res: Response) => {
           },
           role: 'owner',
           unsavedCount: 3,
+          activeApp: 'snake',
+          snakeState: {
+            snake: [
+              { x: 11, y: 6 },
+              { x: 10, y: 6 },
+              { x: 9, y: 6 },
+              { x: 8, y: 6 },
+            ],
+            direction: 'RIGHT',
+            food: { x: 15, y: 12 },
+            score: 120,
+            speed: 145,
+            tickCount: 48,
+            rngSeed: 133790,
+            paused: true,
+            gameOver: false,
+          },
         },
       },
       { upsert: true, new: true }

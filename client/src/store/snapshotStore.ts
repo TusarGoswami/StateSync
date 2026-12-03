@@ -1,7 +1,11 @@
 import { create } from 'zustand';
 import { apiRequest, ApiError } from '../lib/api';
 import { idbGet, idbSet } from '../lib/idb';
+import { INITIAL_SNAKE_STATE, type SnakeGameState } from '../components/SnakeApp';
+import type { CodeSnapshotState } from '../components/CodeEditorApp';
 import type { UserRole, WorkflowStep } from '../types';
+
+export type WorkspaceApp = 'snake' | 'code' | 'dashboard';
 
 export interface OpenPanels {
   palette: boolean;
@@ -16,6 +20,9 @@ export interface DraftCalculations {
 }
 
 export interface SessionSnapshotData {
+  activeApp: WorkspaceApp;
+  snakeState: SnakeGameState;
+  codeState: CodeSnapshotState;
   route: string;
   scrollOffset: { x: number; y: number };
   openPanels: OpenPanels;
@@ -71,7 +78,17 @@ interface SnapshotState {
 }
 
 const DEFAULT_SNAPSHOT: SessionSnapshotData = {
-  route: '/designer',
+  activeApp: 'snake',
+  snakeState: { ...INITIAL_SNAKE_STATE },
+  codeState: {
+    activeFile: 'app.ts',
+    cursorOffset: 0,
+    cursorLine: 1,
+    cursorCol: 1,
+    scrollTop: 0,
+    previewText: '',
+  },
+  route: '/workspace',
   scrollOffset: { x: 0, y: 0 },
   openPanels: { palette: true, inspector: true, xray: false },
   zoom: 1,
@@ -103,12 +120,21 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
       lamportClock: number;
     }>('sessionSnapshot', namespace);
     if (stored?.snapshot) {
+      const hydratedSnapshot: SessionSnapshotData = {
+        ...DEFAULT_SNAPSHOT,
+        ...stored.snapshot,
+        // Condition 2: Snake always opens PAUSED on resume/crash recovery
+        snakeState: {
+          ...(stored.snapshot.snakeState ?? INITIAL_SNAKE_STATE),
+          paused: true,
+        },
+      };
       set({
-        snapshot: { ...DEFAULT_SNAPSHOT, ...stored.snapshot },
+        snapshot: hydratedSnapshot,
         version: stored.version ?? 1,
         lamportClock: stored.lamportClock ?? 1,
       });
-      return stored.snapshot;
+      return hydratedSnapshot;
     }
     return null;
   },
@@ -195,7 +221,15 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
     // Lamport clock update rule: L = max(L_local, L_remote) + 1
     const nextLamport = Math.max(get().lamportClock, record.lamportClock) + 1;
     const nextVersion = Math.max(get().version, record.version) + 1;
-    const merged: SessionSnapshotData = { ...DEFAULT_SNAPSHOT, ...record.snapshot };
+    const merged: SessionSnapshotData = {
+      ...DEFAULT_SNAPSHOT,
+      ...record.snapshot,
+      // Condition 2: Snake always opens PAUSED on cross-device resume
+      snakeState: {
+        ...(record.snapshot.snakeState ?? INITIAL_SNAKE_STATE),
+        paused: true,
+      },
+    };
     await idbSet(
       'sessionSnapshot',
       { snapshot: merged, version: nextVersion, lamportClock: nextLamport },

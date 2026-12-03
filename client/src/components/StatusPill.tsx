@@ -27,7 +27,7 @@ export function StatusPill() {
       icon: RefreshCw,
     },
     offline: {
-      label: simulatedOffline ? 'Offline (Sim)' : 'Offline',
+      label: 'Offline — Work is Safe',
       color: 'bg-danger/10 text-danger border-danger/30',
       dot: 'bg-danger',
       icon: WifiOff,
