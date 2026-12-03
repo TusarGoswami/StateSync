@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { networkGate } from '../lib/networkGate';
 
 export type SyncStatus = 'online' | 'offline' | 'syncing' | 'synced';
 
@@ -69,9 +70,15 @@ export const useSyncStore = create<SyncState>((set) => ({
 
   resetPending: () => set({ pendingCount: 0, lastSyncedAt: new Date().toISOString() }),
 
-  setSimulatedOffline: (offline) => set({ simulatedOffline: offline }),
+  setSimulatedOffline: (offline) => {
+    networkGate.setSimulatedOffline(offline);
+    set({ simulatedOffline: offline });
+  },
 
-  setSlowNetwork: (slow) => set({ slowNetwork: slow }),
+  setSlowNetwork: (slow) => {
+    networkGate.setLatency(slow ? 1500 : 0);
+    set({ slowNetwork: slow });
+  },
 
   toggleTheme: () =>
     set((state) => {

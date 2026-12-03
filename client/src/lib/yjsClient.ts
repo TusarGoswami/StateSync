@@ -1,6 +1,7 @@
 import * as Y from 'yjs';
 import { WebsocketProvider } from 'y-websocket';
 import { IndexeddbPersistence } from 'y-indexeddb';
+import { networkGate } from './networkGate';
 import type { WidgetItem, WorkflowStep } from '../types';
 
 export interface YjsSyncHandlers {
@@ -39,7 +40,7 @@ export class DashboardYjsSession {
       import.meta.env.VITE_WS_URL || `${wsProtocol}//${window.location.host}`;
 
     this.provider = new WebsocketProvider(`${wsBase}/ws`, roomName, this.doc, {
-      connect: !initialSimulatedOffline,
+      connect: !(initialSimulatedOffline || networkGate.isOffline()),
     });
 
     const yWidgets = this.doc.getArray<WidgetItem>('widgets');
@@ -49,7 +50,13 @@ export class DashboardYjsSession {
       if (this.destroyed) return;
       this.isApplyingRemote = true;
       try {
-        const widgets = yWidgets.toArray();
+        const rawWidgets = yWidgets.toArray();
+        const seen = new Set<string>();
+        const widgets = rawWidgets.filter((w) => {
+          if (!w?.id || seen.has(w.id)) return false;
+          seen.add(w.id);
+          return true;
+        });
         const title = yMeta.get('title');
         const workflowStep = yMeta.get('workflowStep');
         handlers.onRemoteState({

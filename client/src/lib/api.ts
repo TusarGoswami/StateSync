@@ -1,3 +1,5 @@
+import { networkGate } from './networkGate';
+
 const API_BASE = import.meta.env.VITE_API_URL ?? '';
 
 export class ApiError extends Error {
@@ -12,6 +14,7 @@ export async function apiRequest<T>(
   path: string,
   options: RequestInit & { token?: string | null } = {}
 ): Promise<T> {
+  await networkGate.guardFetch();
   const { token, headers, ...rest } = options;
   const res = await fetch(`${API_BASE}${path}`, {
     ...rest,
