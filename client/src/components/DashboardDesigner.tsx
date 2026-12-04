@@ -27,6 +27,9 @@ import {
   ArrowLeft,
   ArrowRight,
   Plus,
+  Gamepad2,
+  Code2,
+  LayoutGrid,
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useDashboardStore } from '../store/dashboardStore';
@@ -34,6 +37,7 @@ import {
   useSnapshotStore,
   type RemoteSnapshotRecord,
   type SessionSnapshotData,
+  type WorkspaceApp,
 } from '../store/snapshotStore';
 import { usePendingActionsStore } from '../store/pendingActionsStore';
 import { useEventLogStore, type EventLogEntry } from '../store/eventLogStore';
@@ -42,6 +46,8 @@ import { apiRequest } from '../lib/api';
 import { idbClearNamespace } from '../lib/idb';
 import { workflowMachine } from '../machines/workflowMachine';
 import { WidgetRenderer } from './WidgetRenderer';
+import { SnakeApp } from './SnakeApp';
+import { CodeEditorApp } from './CodeEditorApp';
 import { StatusPill } from './StatusPill';
 import { WorkflowStepper } from './WorkflowStepper';
 import { TemplateStepView, ConfigureStepView, PublishStepView } from './WorkflowStepViews';
@@ -423,7 +429,13 @@ export function DashboardDesigner() {
     requestAnimationFrame(() => {
       canvasRef.current?.scrollTo(restored.scrollOffset.x, restored.scrollOffset.y);
     });
-    pushToast(`Resumed exact state from ${remoteResumeCandidate.deviceName}`, 'success');
+    const appLabel =
+      restored.activeApp === 'snake'
+        ? 'Snake (Paused)'
+        : restored.activeApp === 'code'
+          ? 'Code Editor'
+          : 'Dashboard';
+    pushToast(`Resumed ${appLabel} from ${remoteResumeCandidate.deviceName}`, 'success');
   };
 
   if (splitDemoOpen && activeDashboard) {
@@ -899,29 +911,29 @@ export function DashboardDesigner() {
               }`}
             >
               <ScanEye className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>X-Ray</span>
+              <span>{xrayOpen ? "Hide What's Saved" : "What's Saved"}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setHistoryOpen(true)}
-              aria-label="Open Time-Travel History"
-              title="Time-Travel History"
+              aria-label="Open Time Travel"
+              title="Go Back in Time"
               className="min-h-[32px] px-2.5 py-1 rounded-lg bg-elevated hover:bg-subtle border border-line text-xs font-medium text-ink flex items-center gap-1.5 transition-colors duration-150"
             >
               <History className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
-              <span>History</span>
+              <span>Time Travel</span>
             </button>
 
             <button
               type="button"
               onClick={() => setChaosOpen(true)}
-              aria-label="Open Chaos Engineering Drawer (Ctrl+K)"
-              title="Chaos Panel (Ctrl+K)"
+              aria-label="Open Demo Controls (Ctrl+K)"
+              title="Demo Controls (Ctrl+K)"
               className="min-h-[32px] px-2.5 py-1 rounded-lg bg-warn/10 hover:bg-warn/20 border border-warn/40 text-xs font-medium text-warn flex items-center gap-1.5 transition-colors duration-150"
             >
               <Zap className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Chaos</span>
+              <span>Demo Controls</span>
             </button>
           </div>
 
@@ -1036,15 +1048,94 @@ export function DashboardDesigner() {
         </div>
       </header>
 
-      {/* 4-Step XState Workflow Bar */}
-      <WorkflowStepper
-        currentStep={currentStep}
-        onSelectStep={handleStepSelect}
-        role={role}
-        onChangeRole={handleRoleChange}
-        zoom={snapshot.zoom}
-        onChangeZoom={(zoom) => patchSnapshot({ zoom })}
-      />
+      {/* 3-App Workspace Switcher */}
+      <div className="px-3 sm:px-4 py-1.5 border-b border-line bg-elevated/60 flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5">
+          {(
+            [
+              { id: 'snake' as WorkspaceApp, label: 'Snake Game', icon: Gamepad2 },
+              { id: 'code' as WorkspaceApp, label: 'Code Editor', icon: Code2 },
+              { id: 'dashboard' as WorkspaceApp, label: 'Dashboard', icon: LayoutGrid },
+            ] as const
+          ).map((tab) => {
+            const TabIcon = tab.icon;
+            const active = (snapshot.activeApp ?? 'snake') === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => patchSnapshot({ activeApp: tab.id })}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                  active
+                    ? 'bg-accent text-on-accent shadow-sm'
+                    : 'text-ink-muted hover:text-ink hover:bg-surface'
+                }`}
+              >
+                <TabIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const next = !simulatedOffline;
+              setSimulatedOffline(next);
+              useDashboardStore.getState().yjsSession?.setSimulatedOffline(next);
+              setStatus(next ? 'offline' : 'syncing');
+              pushToast(
+                next ? 'Offline — your work is safe locally' : 'Reconnected — syncing changes',
+                next ? 'warning' : 'success'
+              );
+            }}
+            className={`px-3 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+              simulatedOffline
+                ? 'bg-ok/15 border-ok/40 text-ok hover:bg-ok/25'
+                : 'bg-danger/10 border-danger/30 text-danger hover:bg-danger/20'
+            }`}
+          >
+            {simulatedOffline ? 'Reconnect' : 'Go Offline'}
+          </button>
+        </div>
+      </div>
+
+      {snapshot.activeApp === 'snake' && (
+        <SnakeApp
+          state={snapshot.snakeState}
+          onChangeState={(nextSnake) => {
+            patchSnapshot({ snakeState: nextSnake }, { bumpUnsaved: true });
+          }}
+        />
+      )}
+
+      {snapshot.activeApp === 'code' && activeDashboard && (
+        <CodeEditorApp
+          roomId={activeDashboard.id}
+          namespace="default"
+          deviceName={deviceName}
+          simulatedOffline={simulatedOffline}
+          codeState={snapshot.codeState}
+          onChangeCodeState={(patch) => {
+            patchSnapshot({ codeState: { ...snapshot.codeState, ...patch } }, { bumpUnsaved: true });
+          }}
+          onSyncStatusChange={(s) => setStatus(s)}
+        />
+      )}
+
+      {(snapshot.activeApp ?? 'snake') === 'dashboard' && (
+        <>
+          {/* 4-Step XState Workflow Bar */}
+          <WorkflowStepper
+            currentStep={currentStep}
+            onSelectStep={handleStepSelect}
+            role={role}
+            onChangeRole={handleRoleChange}
+            zoom={snapshot.zoom}
+            onChangeZoom={(zoom) => patchSnapshot({ zoom })}
+          />
 
       {isViewer && (
         <div
@@ -1392,6 +1483,8 @@ export function DashboardDesigner() {
           </aside>
         </div>
       )}
+      </>
+      )}
 
       {/* Live Session Telemetry Footer */}
       <footer className="hidden sm:flex items-center justify-between gap-4 px-4 h-7 border-t border-line bg-surface font-mono text-[11px] tabular-nums text-ink-muted">
@@ -1515,8 +1608,8 @@ export function DashboardDesigner() {
             'info'
           );
         }}
-        onSimulateCrash={async () => {
-          await persistToIdb('default');
+        onSimulateCrash={() => {
+          // Condition 5: Hard crash with NO graceful persistToIdb() save
           window.location.reload();
         }}
         onCreateConflict={async () => {
