@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Laptop, Tablet, Wifi, WifiOff, Plus, Trash2, ArrowLeft, Layers } from 'lucide-react';
+import { Laptop, Tablet, Wifi, WifiOff, Plus, Trash2, ArrowLeft, Layers, Code2, LayoutGrid } from 'lucide-react';
 import { DashboardYjsSession } from '../lib/yjsClient';
 import { WidgetRenderer } from './WidgetRenderer';
+import { CodeEditorApp, type CodeSnapshotState } from './CodeEditorApp';
 import type { WidgetItem, WorkflowStep } from '../types';
 
 interface DevicePaneProps {
@@ -29,6 +30,15 @@ function DevicePane({
   const [step, setStep] = useState<WorkflowStep>('widgets');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
+  const [paneMode, setPaneMode] = useState<'code' | 'dashboard'>('code');
+  const [codeState, setCodeState] = useState<CodeSnapshotState>({
+    activeFile: 'app.ts',
+    cursorOffset: 0,
+    cursorLine: 1,
+    cursorCol: 1,
+    scrollTop: 0,
+    previewText: '',
+  });
   const [syncStatus, setSyncStatus] = useState<'online' | 'offline' | 'syncing' | 'synced'>('syncing');
   const [pending, setPending] = useState(0);
   const [peerSelections, setPeerSelections] = useState<
@@ -106,15 +116,16 @@ function DevicePane({
 
   const handleAddKpi = () => {
     const id = `w-kpi-${Date.now().toString(36)}`;
+    const count = widgets.length + 1;
     const next: WidgetItem[] = [
-      ...widgets,
       {
         id,
         type: 'kpi',
-        title: `Metric (${title})`,
+        title: `KPI #${count} (${title})`,
         layout: { i: id, x: 0, y: 0, w: 3, h: 2 },
-        config: { value: '$64,200', delta: '+14.8%', subtitle: `Added on ${title}` },
+        config: { value: `$${(42 + count * 7).toLocaleString()},200`, delta: '+14.8%', subtitle: `Added on ${title}` },
       },
+      ...widgets,
     ];
     setWidgets(next);
     sessionRef.current?.writeWidgets(next);
@@ -179,36 +190,81 @@ function DevicePane({
         </div>
       </div>
 
-      {/* Mini Workflow & Action Bar */}
+      {/* Mini Mode & Action Bar */}
       <div className="px-3 py-2 border-b border-line bg-app/70 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1 flex-wrap">
-          {(['template', 'widgets', 'configure', 'publish'] as WorkflowStep[]).map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-current={step === s ? 'step' : undefined}
-              onClick={() => handleStep(s)}
-              className={`min-h-[28px] px-2.5 py-1 rounded-md font-mono text-xs font-medium capitalize transition-colors duration-150 border ${
-                step === s
-                  ? 'bg-elevated border-line-strong text-accent-ink'
-                  : 'border-transparent text-ink-muted hover:bg-subtle hover:text-ink'
-              }`}
-            >
-              {s}
-            </button>
-          ))}
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setPaneMode('code')}
+            className={`min-h-[28px] px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1 transition-colors border ${
+              paneMode === 'code'
+                ? 'bg-accent border-accent text-on-accent font-semibold'
+                : 'border-transparent text-ink-muted hover:bg-subtle hover:text-ink'
+            }`}
+          >
+            <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Code</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPaneMode('dashboard')}
+            className={`min-h-[28px] px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1 transition-colors border ${
+              paneMode === 'dashboard'
+                ? 'bg-accent border-accent text-on-accent font-semibold'
+                : 'border-transparent text-ink-muted hover:bg-subtle hover:text-ink'
+            }`}
+          >
+            <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Dashboard</span>
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={handleAddKpi}
-          className="min-h-[30px] px-3 py-1 rounded-lg bg-accent hover:bg-accent-hover text-xs font-semibold text-on-accent flex items-center gap-1 transition-colors duration-150 whitespace-nowrap"
-        >
-          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Add KPI</span>
-        </button>
+
+        {paneMode === 'dashboard' && (
+          <div className="flex items-center gap-1 flex-wrap">
+            {(['template', 'widgets', 'configure', 'publish'] as WorkflowStep[]).map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-current={step === s ? 'step' : undefined}
+                onClick={() => handleStep(s)}
+                className={`min-h-[28px] px-2 py-1 rounded-md font-mono text-[11px] font-medium capitalize transition-colors border ${
+                  step === s
+                    ? 'bg-elevated border-line-strong text-accent-ink'
+                    : 'border-transparent text-ink-muted hover:bg-subtle hover:text-ink'
+                }`}
+              >
+                {s}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={handleAddKpi}
+              className="min-h-[28px] px-2.5 py-1 rounded-md bg-accent hover:bg-accent-hover text-xs font-semibold text-on-accent flex items-center gap-1 transition-colors whitespace-nowrap"
+            >
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Add KPI</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Device Canvas */}
+      {paneMode === 'code' ? (
+        <div className="flex-1 min-h-[380px] flex flex-col overflow-hidden">
+          <CodeEditorApp
+            roomId={dashboardId}
+            namespace={namespace}
+            deviceName={title}
+            color={color}
+            simulatedOffline={offline}
+            codeState={codeState}
+            onChangeCodeState={(patch) => setCodeState((prev) => ({ ...prev, ...patch }))}
+            onSyncStatusChange={(s) => setSyncStatus(s)}
+            onOfflineEdit={() => setPending((p) => p + 1)}
+            compact
+          />
+        </div>
+      ) : (
       <div className="flex-1 p-3.5 overflow-auto grid grid-cols-1 sm:grid-cols-2 gap-3 content-start canvas-grid-bg">
         {widgets.map((w) => {
           const isMine = selectedId === w.id;
@@ -268,6 +324,7 @@ function DevicePane({
           );
         })}
       </div>
+      )}
     </section>
   );
 }
