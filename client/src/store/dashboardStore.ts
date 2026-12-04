@@ -51,6 +51,15 @@ const DEFAULT_SIZES: Record<WidgetType, { w: number; h: number }> = {
   table: { w: 6, h: 3 },
 };
 
+function dedupeWidgets(widgets: WidgetItem[]): WidgetItem[] {
+  const seen = new Set<string>();
+  return widgets.filter((w) => {
+    if (!w?.id || seen.has(w.id)) return false;
+    seen.add(w.id);
+    return true;
+  });
+}
+
 export const useDashboardStore = create<DashboardState>((set, get) => ({
   dashboards: [],
   activeDashboard: null,
@@ -67,7 +76,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     if (!active) return;
     const updated: DashboardDoc = {
       ...active,
-      ...(patch.widgets ? { widgets: patch.widgets } : {}),
+      ...(patch.widgets ? { widgets: dedupeWidgets(patch.widgets) } : {}),
       ...(patch.title ? { title: patch.title } : {}),
       ...(patch.workflowStep ? { workflowStep: patch.workflowStep } : {}),
       updatedAt: new Date().toISOString(),
@@ -81,18 +90,20 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     set({ loading: true, error: null });
     try {
       const res = await apiRequest<{ dashboards: DashboardDoc[] }>('/api/dashboards', { token });
-      await idbSet('dashboards', res.dashboards);
+      const cleaned = res.dashboards.map((d) => ({ ...d, widgets: dedupeWidgets(d.widgets) }));
+      await idbSet('dashboards', cleaned);
       set({
-        dashboards: res.dashboards,
-        activeDashboard: res.dashboards[0] ?? null,
+        dashboards: cleaned,
+        activeDashboard: cleaned[0] ?? null,
         loading: false,
       });
     } catch (err) {
       const cached = await idbGet<DashboardDoc[]>('dashboards');
       if (cached && cached.length > 0) {
+        const cleaned = cached.map((d) => ({ ...d, widgets: dedupeWidgets(d.widgets) }));
         set({
-          dashboards: cached,
-          activeDashboard: cached[0] ?? null,
+          dashboards: cleaned,
+          activeDashboard: cleaned[0] ?? null,
           loading: false,
         });
       } else {
